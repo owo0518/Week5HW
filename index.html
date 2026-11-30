@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>數位邏輯電路模擬器</title>
 <style>
-:root{--bg:#eef2f7;--panel:#fff;--ink:#14305a;--line:#c5d0e0;--grid:#dde5f0;--v1:#12a150;--v0:#2563eb;--vx:#d92d20;--sel:#7c3aed}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1829;--panel:#16243a;--ink:#d6e4ff;--line:#2c3f5e;--grid:#1a2a42;--v1:#3ddc84;--v0:#6ea8ff;--vx:#ff6b5e;--sel:#b69cff}}
+:root{--bg:#eef2f7;--panel:#fff;--ink:#14305a;--line:#c5d0e0;--grid:#dde5f0;--v1:#12a150;--v0:#2563eb;--vx:#d92d20;--sel:#7c3aed;--canvas:var(--bg);--wint:#000}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1829;--panel:#16243a;--ink:#d6e4ff;--line:#2c3f5e;--grid:#1a2a42;--v1:#3ddc84;--v0:#6ea8ff;--vx:#ff6b5e;--sel:#b69cff;--wint:#e6edf7}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,"Noto Sans TC",sans-serif;overscroll-behavior:none}
 body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -20,13 +20,14 @@ button.on{background:var(--ink);color:var(--bg)}button:disabled{opacity:.4;curso
 #pal{width:112px;flex:none;background:var(--panel);border-right:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
 #pal b{margin-top:8px;font-weight:600}#customBtns{display:flex;flex-direction:column;gap:4px}
 #stage{flex:1;position:relative;min-width:0}
-#cv{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#cv{background:var(--canvas);width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 #stat{width:230px;flex:none;background:var(--panel);border-left:1px solid var(--line);padding:10px;overflow-y:auto}
 #stat h4{margin:12px 0 4px}#stat .msg{padding:6px 8px;border-radius:6px;border:1px solid var(--line)}#stat .msg.err{border-color:var(--vx);color:var(--vx)}
 .val{display:inline-block;min-width:1.6em;text-align:center;border-radius:4px;border:2px solid;font-weight:700;margin-right:6px}
 .val.v1{color:var(--v1)}.val.v0{color:var(--v0)}.val.vx{color:var(--vx);border-style:dashed}
 .row{display:flex;align-items:center;margin:3px 0}.row button{padding:2px 6px;border:0;background:none}
 #props{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;display:flex;gap:8px;align-items:center;z-index:2}
+#props{flex-wrap:wrap;justify-content:center;max-width:94%}
 #props input{width:5.5em;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
 #toast{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 12px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90%}
 #toast.show{opacity:1}
@@ -49,6 +50,13 @@ text.t1{fill:var(--v1)}text.t0{fill:var(--v0)}text.tx{fill:var(--vx)}
  #stat.open{transform:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line);border-radius:4px;background:none;vertical-align:middle;cursor:pointer}
+dialog label.row{gap:10px;margin:8px 0}
+.w.wi{stroke:var(--wint);stroke-width:4}.w.wi.sel{stroke-width:6}
+#stat input.ni{width:5em;padding:2px 4px;border:1px solid var(--line);border-radius:4px;background:var(--bg);margin-right:6px}
+/* 顯示元件 */
+.led{fill:var(--line);stroke:var(--ink);stroke-width:2}.led.on{fill:var(--v1);filter:drop-shadow(0 0 6px var(--v1))}.led.un{stroke:var(--vx);stroke-dasharray:3 3}
+.seg{fill:var(--line);opacity:.6}.seg.on{fill:var(--v1);opacity:1;filter:drop-shadow(0 0 3px var(--v1))}.seg.un{fill:none;stroke:var(--vx);stroke-dasharray:2 2;opacity:1}
 /* 起始畫面 */
 [hidden]{display:none!important}
 #home{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
@@ -75,6 +83,7 @@ text.t1{fill:var(--v1)}text.t0{fill:var(--v0)}text.tx{fill:var(--vx)}
   <button data-act="pack" title="把選取的電路封裝成元件">封裝</button>
   <button data-act="project">專案</button>
   <button data-act="lib">元件庫</button>
+  <button data-act="look">外觀</button>
   <button data-act="del">刪除</button>
   <button data-act="undo">復原</button>
   <button data-act="redo">重做</button>
@@ -95,12 +104,21 @@ text.t1{fill:var(--v1)}text.t0{fill:var(--v0)}text.tx{fill:var(--vx)}
     <b>邏輯閘</b>
     <button data-add="AND">AND</button><button data-add="OR">OR</button><button data-add="NOT">NOT</button>
     <button data-add="NAND">NAND</button><button data-add="NOR">NOR</button><button data-add="XOR">XOR</button><button data-add="XNOR">XNOR</button>
+    <b>正反器</b>
+    <button data-add="SRFF">SR-FF</button><button data-add="DFF">D-FF</button><button data-add="JKFF">JK-FF</button><button data-add="TFF">T-FF</button>
+    <b>顯示</b>
+    <button data-add="LED">LED</button><button data-add="SEG7">7SEG</button>
+    <b>整數</b>
+    <button data-add="IINPUT">整數輸入</button><button data-add="IOUTPUT">整數輸出</button>
+    <button data-add="ADD">加 +</button><button data-add="SUB">減 −</button>
+    <button data-add="GT">大於 &gt;</button><button data-add="LT">小於 &lt;</button><button data-add="EQ">等於 ==</button>
+    <button data-add="MUX">MUX</button><button data-add="MERGE">合併</button><button data-add="SPLIT">分割</button>
     <div id="custom" hidden><b>自訂元件</b><span id="customBtns"></span></div>
   </aside>
   <section id="stage">
     <div id="props" hidden></div>
     <div id="toast" role="status"></div>
-    <svg id="cv" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--grid)" stroke-width="1"/></pattern></defs><g id="world"><rect x="-6000" y="-6000" width="12000" height="12000" fill="url(#grid)"/><g id="layer"></g></g></svg>
+    <svg id="cv" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--grid)" stroke-width="1"/></pattern></defs><g id="world"><rect id="gridRect" x="-6000" y="-6000" width="12000" height="12000" fill="url(#grid)"/><g id="layer"></g></g></svg>
   </section>
   <aside id="stat"></aside>
 </div>
@@ -128,15 +146,19 @@ text.t1{fill:var(--v1)}text.t0{fill:var(--v0)}text.tx{fill:var(--vx)}
 <script>
 'use strict';
 /* ================= gates：閘定義、尺寸、接腳 ================= */
-const GATES = ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR', 'XNOR'];
+const ARITH = ['ADD', 'SUB', 'GT', 'LT', 'EQ'];  // 加、減、>、<、==（接腳排列與 2 輸入閘相同）
+const GATES = ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR', 'XNOR', ...ARITH];
 const IO = ['INPUT', 'OUTPUT', 'CLOCK'];
-const ni = c => c.type === 'CHIP' ? c.pi.length : ({ INPUT: 0, CLOCK: 0, OUTPUT: 1, NOT: 1 }[c.type] ?? 2);
-const no = c => c.type === 'CHIP' ? c.po.length : c.type === 'OUTPUT' ? 0 : 1;
+const FFS = { DFF: { n: 'D-FF', i: ['D', '>'] }, TFF: { n: 'T-FF', i: ['T', '>'] }, JKFF: { n: 'JK-FF', i: ['J', '>', 'K'] }, SRFF: { n: 'SR-FF', i: ['S', '>', 'R'] } };
+const DISP = ['LED', 'SEG7'];
+const ALLT = [...GATES, ...IO, ...Object.keys(FFS), ...DISP, 'MUX', 'MERGE', 'SPLIT', 'CHIP'];
+const ni = c => c.type === 'MUX' ? c.n + 1 : c.type === 'MERGE' ? c.w : c.type === 'SPLIT' ? 1 : c.type === 'CHIP' ? c.pi.length : FFS[c.type] ? FFS[c.type].i.length : c.type === 'SEG7' ? 7 : ({ INPUT: 0, CLOCK: 0, OUTPUT: 1, LED: 1, NOT: 1 }[c.type] ?? 2);
+const no = c => c.type === 'SPLIT' ? c.w : c.type === 'CHIP' ? c.po.length : FFS[c.type] ? 2 : c.type === 'OUTPUT' || DISP.includes(c.type) ? 0 : 1;
 const isGate = c => GATES.includes(c.type);
-const size = c => c.type === 'CHIP' ? { w: 100, h: 40 * Math.max(c.pi.length, c.po.length, 1) } : isGate(c) ? { w: 80, h: 60 } : { w: 60, h: 40 };
+const size = c => c.type === 'MUX' ? { w: 80, h: 60 + 20 * c.n } : c.type === 'MERGE' || c.type === 'SPLIT' ? { w: 80, h: 20 * c.w + 20 } : c.type === 'CHIP' ? { w: 100, h: 40 * Math.max(c.pi.length, c.po.length, 1) } : isGate(c) ? { w: 80, h: 60 } : FFS[c.type] ? { w: 80, h: 80 } : c.type === 'SEG7' ? { w: 100, h: 160 } : { w: 60, h: 40 };
 const snapG = n => Math.round(n / 10) * 10;
-function ev(t, [x, y]) {
-  x ??= null; y ??= null;
+function ev(t, a, n) {
+  let [x, y] = a; x ??= null; y ??= null;
   const inv = r => r == null ? null : 1 - r;
   switch (t) {
     case 'BUF': return x;
@@ -147,13 +169,54 @@ function ev(t, [x, y]) {
     case 'NOR': return inv(ev('OR', [x, y]));
     case 'XOR': return x == null || y == null ? null : x ^ y;
     case 'XNOR': return inv(ev('XOR', [x, y]));
+    // 整數運算：任一輸入未定義則結果未定義；加減法環繞（取餘 2^w）
+    case 'ADD': return x == null || y == null ? null : (x + y) & ((1 << n.c.w) - 1);
+    case 'SUB': return x == null || y == null ? null : (x - y) & ((1 << n.c.w) - 1);
+    case 'GT': return x == null || y == null ? null : +(x > y);
+    case 'LT': return x == null || y == null ? null : +(x < y);
+    case 'EQ': return x == null || y == null ? null : +(x === y);
+    case 'MUX': { const d = a.slice(0, n.c.n), s = a[n.c.n] ?? null; if (s == null) return d.every(v => v != null && v === d[0]) ? d[0] : null; return d[s] ?? null; }
+    case 'MERGE': return a.some(v => v == null) ? null : a.reduce((s, v, i) => s | (v << i), 0);
+    case 'BIT': return x == null ? null : (x >> n.bit) & 1;
   }
 }
+// 上升緣觸發的下一狀態；有未知值時，若所有可能結果相同才輸出確定值
+function ffNext(t, q, x, y) {
+  const f = (q, x, y) => t === 'DFF' ? x : t === 'TFF' ? (x ? 1 - q : q) : t === 'JKFF' ? (x && y ? 1 - q : x ? 1 : y ? 0 : q) : (x && y ? null : x ? 1 : y ? 0 : q);
+  const o = v => v == null ? [0, 1] : [v]; let r;
+  for (const a of o(q)) for (const b of o(x)) for (const c of (t === 'DFF' || t === 'TFF' ? [0] : o(y))) {
+    const z = f(a, b, c); if (z == null) return null;
+    if (r === undefined) r = z; else if (r !== z) return null;
+  }
+  return r;
+}
+/* ================= signal：位元與整數訊號的型態 ================= */
+const BIT = { k: 'b', w: 1 }, LBL = { ADD: '+', SUB: '−', GT: '>', LT: '<', EQ: '==' };
+function pinKind(c, out, i) {
+  const I = w => ({ k: 'i', w });
+  switch (c.type) {
+    case 'INPUT': case 'OUTPUT': return c.int ? I(c.w) : BIT;
+    case 'ADD': case 'SUB': return I(c.w);
+    case 'GT': case 'LT': case 'EQ': return out ? BIT : I(c.w);
+    case 'MUX': return out || i < c.n ? (c.int ? I(c.w) : BIT) : I(Math.log2(c.n));  // 最後一腳為選擇端
+    case 'MERGE': return out ? I(c.w) : BIT;
+    case 'SPLIT': return out ? BIT : I(c.w);
+    default: return BIT;
+  }
+}
+// 同型態需同寬度；寬度 1 的整數與位元視為相同
+const compat = (a, b) => a.k === b.k ? (a.k === 'b' || a.w === b.w) : (a.w === 1 && b.w === 1);
+const incompatMsg = (a, b) => a.k !== b.k ? '整數訊號與位元訊號不能直接相接，請用「合併」或「分割」轉換' : `位元寬度不同（${a.w} 對 ${b.w}）`;
 /* ================= circuit：資料模型與接腳座標 ================= */
 const fresh = () => ({ comps: [], wires: [], nid: 1, cnt: {}, defs: {}, dn: 1, st: {} });
 let S = fresh();
 const byId = id => S.comps.find(c => c.id === id);
 function pinPos(c, out, i) {
+  if (c.type === 'MUX') return out ? { x: c.x + 80, y: c.y + 30 + 10 * c.n } : { x: c.x, y: c.y + (i < c.n ? 20 + 20 * i : 40 + 20 * c.n) };
+  if (c.type === 'MERGE') return out ? { x: c.x + 80, y: c.y + 10 * c.w + 10 } : { x: c.x, y: c.y + 20 + 20 * i };
+  if (c.type === 'SPLIT') return out ? { x: c.x + 80, y: c.y + 20 + 20 * i } : { x: c.x, y: c.y + 10 * c.w + 10 };
+  if (FFS[c.type]) return { x: c.x + (out ? 80 : 0), y: c.y + (out ? 20 + 40 * i : ni(c) === 2 ? 20 + 40 * i : 20 + 20 * i) };
+  if (c.type === 'SEG7') return { x: c.x, y: c.y + 20 + 20 * i };
   if (c.type === 'CHIP') return { x: c.x + (out ? 100 : 0), y: c.y + 20 + 40 * i };
   if (isGate(c)) return out ? { x: c.x + 80, y: c.y + 30 } : { x: c.x, y: c.y + (ni(c) === 1 ? 30 : 20 + 20 * i) };
   return { x: c.x + (out ? 60 : 0), y: c.y + 20 };
@@ -163,13 +226,23 @@ let sim = { v: {}, osc: new Set(), loop: false, unconn: 0, err: '' };
 function flat(comps, wires, pre, d, ext, ins, N) {
   if (d > 8) throw Error('封裝展開超過 8 層');
   const by = {}; comps.forEach(c => by[c.id] = c);
-  const okey = (c, p) => c.type === 'CHIP' ? pre + c.id + '/' + S.defs[c.d].outs[p] : pre + c.id;
+  const okey = (c, p) => c.type === 'CHIP' ? pre + c.id + '/' + S.defs[c.d].outs[p] : pre + c.id + (FFS[c.type] && p ? '~' : c.type === 'SPLIT' ? '.' + p : '');
   const src = (c, p) => { const w = wires.find(w => w.to.c === c.id && w.to.p === p); return w && by[w.from.c] ? okey(by[w.from.c], w.from.p) : null; };
   for (const c of comps) {
     if (c.type === 'CHIP') {
       const df = S.defs[c.d]; if (!df) throw Error('找不到元件定義');
       const e = df.pi.map((_, i) => src(c, i));
       flat(df.comps, df.wires, pre + c.id + '/', d + 1, e, df.ins, N); continue;
+    }
+    if (DISP.includes(c.type)) continue;
+    if (c.type === 'SPLIT') {  // 先放整數本體，再拆成各位元節點
+      const k = pre + c.id; N.push({ k, t: 'BUF', inp: [src(c, 0)], c });
+      for (let i = 0; i < c.w; i++) N.push({ k: k + '.' + i, t: 'BIT', inp: [k], c, bit: i });
+      continue;
+    }
+    if (FFS[c.type]) {
+      const inp = []; for (let i = 0; i < ni(c); i++) inp.push(src(c, i));
+      N.push({ k: pre + c.id, t: 'FF', inp, c }, { k: pre + c.id + '~', t: 'NOT', inp: [pre + c.id], c }); continue;
     }
     let t = c.type, inp = [];
     if (t === 'INPUT' && ext) { t = 'BUF'; inp = [ext[ins.indexOf(c.id)] ?? null]; }
@@ -179,19 +252,33 @@ function flat(comps, wires, pre, d, ext, ins, N) {
     N.push({ k: pre + c.id, t, inp, c });
   }
 }
-const okeyTop = (c, p) => c.type === 'CHIP' ? c.id + '/' + S.defs[c.d].outs[p] : '' + c.id;
+const okeyTop = (c, p) => c.type === 'CHIP' ? c.id + '/' + S.defs[c.d].outs[p] : c.id + (FFS[c.type] && p ? '~' : c.type === 'SPLIT' ? '.' + p : '');
 function simulate() {
   const N = [];
   try { flat(S.comps, S.wires, '', 0, null, null, N); } catch (e) { sim = { v: {}, osc: new Set(), loop: false, unconn: 0, err: e.message }; return; }
   const v = {}, idx = {}, fz = new Set();
-  N.forEach(n => { idx[n.k] = n; v[n.k] = n.t === 'SRC' ? n.c.val : (S.st[n.k] ?? null); });
+  N.forEach(n => {
+    idx[n.k] = n;
+    v[n.k] = n.t === 'SRC' ? n.c.val : n.t === 'FF' ? (n.k in S.st ? S.st[n.k] : (n.c.init ? 1 : 0)) : (S.st[n.k] ?? null);
+    if (n.t === 'FF') v[n.k + '#'] = S.st[n.k + '#'] ?? null;
+  });
+  const FFN = N.filter(n => n.t === 'FF');
   const get = k => k == null ? null : (v[k] ?? null);
   const lim = N.length * 3 + 20;
   const pass = ch => {
     let any = false;
+    const upd = [];  // 所有正反器同時採樣，避免串接時資料連穿
+    for (const n of FFN) {
+      if (fz.has(n.k)) continue;
+      const a = n.inp.map(get), pk = n.k + '#'; let r = v[n.k];
+      if (v[pk] === 0 && a[1] === 1) r = ffNext(n.c.type, r, a[0], a[2]);
+      v[pk] = a[1]; if (r !== v[n.k]) upd.push([n.k, r]);
+    }
+    for (const [k, r] of upd) { v[k] = r; any = true; ch && ch.add(k); }
     for (const n of N) {
+      if (n.t === 'FF') continue;
       if (n.t === 'SRC' || fz.has(n.k)) continue;
-      const r = ev(n.t, n.inp.map(get));
+      const r = ev(n.t, n.inp.map(get), n);
       if (r !== v[n.k]) { v[n.k] = r; any = true; ch && ch.add(n.k); }
     }
     return any;
@@ -218,9 +305,9 @@ function simulate() {
     Object.assign(v, save); fz.forEach(k => v[k] = null); settle();
   }
   const st = {}; let un = 0;
-  N.forEach(n => { if (n.t !== 'SRC') st[n.k] = v[n.k] ?? null; un += n.inp.filter(s => s == null).length; });
+  N.forEach(n => { if (n.t !== 'SRC') st[n.k] = v[n.k] ?? null; if (n.t === 'FF') st[n.k + '#'] = v[n.k + '#'] ?? null; un += n.inp.filter(s => s == null).length; });
   S.st = st;
-  sim = { v, osc: new Set([...fz].map(k => +k.split('/')[0])), loop: cyc.size > 0, unconn: un, err: '' };
+  sim = { v, osc: new Set([...fz].map(k => parseInt(k))), loop: cyc.size > 0, unconn: un, err: '' };
 }
 const outVal = (c, p) => sim.v[okeyTop(c, p)] ?? null;
 function inVal(c, i) {
@@ -240,6 +327,7 @@ const vt = v => v == null ? '?' : v;
 function wirePts(w) {
   const a = byId(w.from.c), b = byId(w.to.c); if (!a || !b) return [];
   const p = pinPos(a, true, w.from.p), q = pinPos(b, false, w.to.p);
+  if (w.manual && Array.isArray(w.pts)) return [p, ...w.pts, q];  // 手動佈線：依使用者折點走線
   if (q.x >= p.x + 20) { const m = snapG((p.x + q.x) / 2); return [p, { x: m, y: p.y }, { x: m, y: q.y }, q]; }
   const my = snapG((p.y + q.y) / 2) + (Math.abs(p.y - q.y) < 10 ? 50 : 0);
   return [p, { x: p.x + 20, y: p.y }, { x: p.x + 20, y: my }, { x: q.x - 20, y: my }, { x: q.x - 20, y: q.y }, q];
@@ -247,29 +335,68 @@ function wirePts(w) {
 const pstr = ps => ps.map(p => p.x + ',' + p.y).join(' ');
 let raf = 0;
 const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+// AND / OR / NOT 使用常見的符號外形（命中測試與接腳位置仍沿用 80×60 的方框）
+function gateShape(c, cls) {
+  if (!['AND', 'OR', 'NOT'].includes(c.type)) return '';
+  const x = c.x, y = c.y, ln = (a, b, d, e) => `<line x1="${x + a}" y1="${y + b}" x2="${x + d}" y2="${y + e}" stroke="var(--ink)" stroke-width="2"/>`;
+  if (c.type === 'AND') return ln(0, 20, 10, 20) + ln(0, 40, 10, 40) + ln(65, 30, 80, 30) + `<path class="${cls}" d="M${x + 10} ${y + 5}H${x + 40}A25 25 0 0 1 ${x + 40} ${y + 55}H${x + 10}Z"/>`;
+  if (c.type === 'OR') return ln(0, 20, 18, 20) + ln(0, 40, 18, 40) + ln(68, 30, 80, 30) + `<path class="${cls}" d="M${x + 8} ${y + 5}C${x + 35} ${y + 5} ${x + 58} ${y + 15} ${x + 68} ${y + 30}C${x + 58} ${y + 45} ${x + 35} ${y + 55} ${x + 8} ${y + 55}C${x + 20} ${y + 40} ${x + 20} ${y + 20} ${x + 8} ${y + 5}Z"/>`;
+  return ln(0, 30, 16, 30) + ln(74, 30, 80, 30) + `<path class="${cls}" d="M${x + 16} ${y + 10}L${x + 16} ${y + 50}L${x + 64} ${y + 30}Z"/><circle cx="${x + 69}" cy="${y + 30}" r="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>`;
+}
+const fsz = t => t.length <= 3 ? 18 : t.length === 4 ? 14 : 11;
 function draw() {
   world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
   $('#zlbl').textContent = Math.round(view.k * 100) + '%';
   let h = '';
   for (const w of S.wires) {
     const a = byId(w.from.c); if (!a) continue;
-    h += `<polyline class="w v${vc(outVal(a, w.from.p))}${selW === w.id ? ' sel' : ''}" points="${pstr(wirePts(w))}"/>`;
+    const isInt = pinKind(a, true, w.from.p).k === 'i';
+    h += `<polyline class="w ${isInt ? 'wi' : 'v' + vc(outVal(a, w.from.p))}${selW === w.id ? ' sel' : ''}"${isInt && w.color ? ` style="stroke:${esc(w.color)}"` : ''} points="${pstr(wirePts(w))}"/>`;
   }
+  const sw = selW != null && S.wires.find(w => w.id === selW);
+  if (sw && sw.manual) for (const q of sw.pts || []) h += `<circle cx="${q.x}" cy="${q.y}" r="${6 / Math.max(view.k, .6)}" fill="var(--sel)" stroke="var(--panel)" stroke-width="2"/>`;
   for (const c of S.comps) {
     const s = size(c), cls = 'body' + (sel.has(c.id) ? ' sel' : '') + (sim.osc.has(c.id) ? ' osc' : '');
-    h += `<g><rect class="${cls}" x="${c.x}" y="${c.y}" width="${s.w}" height="${s.h}" rx="${isGate(c) ? 6 : 4}"/>`;
-    const cx = c.x + s.w / 2, cy = c.y + s.h / 2;
+    // 所有元件：接腳先伸出一小段引線，才接到本體；本體往內縮（AND/OR/NOT 的引線在 gateShape 內）
+    const INV = ['NAND', 'NOR', 'XNOR'], L = 12, shp = gateShape(c, cls);
+    const bl = c.x + (ni(c) ? L : 0), br = c.x + s.w - (no(c) ? (INV.includes(c.type) ? 14 : L) : 0);
+    let lead = '';
+    if (!shp) {
+      const ln = (x1, x2, y) => `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="var(--ink)" stroke-width="2"/>`;
+      for (let i = 0; i < ni(c); i++) { const q = pinPos(c, false, i); lead += ln(q.x, bl, q.y); }
+      for (let i = 0; i < no(c); i++) { const q = pinPos(c, true, i); lead += ln(INV.includes(c.type) ? br + 10 : br, q.x, q.y); }
+    }
+    h += '<g>' + (shp || lead + `<rect class="${cls}" x="${bl}" y="${c.y}" width="${br - bl}" height="${s.h}" rx="${isGate(c) ? 6 : 4}"/>`);
+    const cx = (bl + br) / 2, cy = c.y + s.h / 2;
     if (c.type === 'INPUT' || c.type === 'CLOCK') {
-      h += `<text class="big t${vc(c.val)}" x="${cx}" y="${cy + 2}">${c.val}</text><text x="${cx}" y="${c.y - 8}">${esc(c.name)}${c.type === 'CLOCK' ? ' ' + c.hz + 'Hz' : ''}</text>`;
+      h += `<text class="big ${c.int ? '' : 't' + vc(c.val)}" style="font-size:${fsz(String(c.val))}px" x="${cx}" y="${cy + 2}">${c.val}</text><text x="${cx}" y="${c.y - 8}">${esc(c.name)}${c.int ? ' [' + c.w + ']' : ''}${c.type === 'CLOCK' ? ' ' + c.hz + 'Hz' : ''}</text>`;
     } else if (c.type === 'OUTPUT') {
-      const v = inVal(c, 0); h += `<text class="big t${vc(v)}" x="${cx}" y="${cy + 2}">${vt(v)}</text><text x="${cx}" y="${c.y - 8}">${esc(c.name)}</text>`;
+      const v = inVal(c, 0); h += `<text class="big ${c.int ? '' : 't' + vc(v)}" style="font-size:${fsz(vt(v))}px" x="${cx}" y="${cy + 2}">${vt(v)}</text><text x="${cx}" y="${c.y - 8}">${esc(c.name)}${c.int ? ' [' + c.w + ']' : ''}</text>`;
+    } else if (FFS[c.type]) {
+      const f = FFS[c.type];
+      h += `<text x="${cx}" y="${cy}" style="font-size:14px;font-weight:700">${f.n}</text>`;
+      f.i.forEach((n, i) => { const p = pinPos(c, false, i); h += i === 1 ? `<path d="M${bl} ${p.y - 7}L${bl + 10} ${p.y}L${bl} ${p.y + 7}" fill="none" stroke="var(--ink)" stroke-width="2"/>` : `<text x="${bl + 6}" y="${p.y + 9}" style="text-anchor:start;font-size:10px">${n}</text>`; });
+      h += `<text x="${br - 6}" y="${c.y + 29}" style="text-anchor:end;font-size:10px">Q</text><text x="${br - 6}" y="${c.y + 69}" style="text-anchor:end;font-size:10px">Q'</text>`;
+    } else if (c.type === 'MUX' || c.type === 'MERGE' || c.type === 'SPLIT') {
+      const title = c.type === 'MUX' ? `MUX ${c.n}:1${c.int ? ' [' + c.w + ']' : ''}` : (c.type === 'MERGE' ? '合併' : '分割') + ` [${c.w}]`;
+      h += `<text x="${cx}" y="${c.y - 8}">${title}</text>`;
+      const lab = (i, out) => c.type === 'MUX' ? (out ? '' : i < c.n ? 'D' + i : 'S') : c.type === 'MERGE' ? (out ? '' : i) : (out ? i : '');
+      for (let i = 0; i < ni(c); i++) { const q = pinPos(c, false, i), t = lab(i, false); if (t !== '') h += `<text x="${bl + 6}" y="${q.y + 9}" style="text-anchor:start;font-size:10px">${t}</text>`; }
+      for (let i = 0; i < no(c); i++) { const q = pinPos(c, true, i), t = lab(i, true); if (t !== '') h += `<text x="${br - 6}" y="${q.y + 9}" style="text-anchor:end;font-size:10px">${t}</text>`; }
+    } else if (c.type === 'LED') {
+      const v = inVal(c, 0);
+      h += `<circle class="led ${v === 1 ? 'on' : v == null ? 'un' : ''}" cx="${cx}" cy="${cy}" r="13"/><text x="${cx}" y="${c.y - 8}">${esc(c.name)}</text>`;
+    } else if (c.type === 'SEG7') {
+      const ox = c.x + 48, oy = c.y + 38, segs = [[8, 0, 28, 7], [37, 8, 7, 30], [37, 46, 7, 30], [8, 76, 28, 7], [0, 46, 7, 30], [0, 8, 7, 30], [8, 38, 28, 7]];
+      h += `<text x="${cx}" y="${c.y - 8}">7SEG</text>`;
+      segs.forEach((s, i) => { const v = inVal(c, i); h += `<rect class="seg ${v === 1 ? 'on' : v == null ? 'un' : ''}" x="${ox + s[0]}" y="${oy + s[1]}" width="${s[2]}" height="${s[3]}" rx="2"/><text x="${bl + 6}" y="${c.y + 29 + 20 * i}" style="text-anchor:start;font-size:10px">${'abcdefg'[i]}</text>`; });
     } else if (c.type === 'CHIP') {
       h += `<text x="${cx}" y="${c.y - 8}">${esc(c.name)}</text>`;
-      c.pi.forEach((n, i) => h += `<text x="${c.x + 8}" y="${c.y + 20 + 40 * i - 14}" style="text-anchor:start;font-size:10px">${esc(n)}</text>`);
-      c.po.forEach((n, i) => h += `<text x="${c.x + 92}" y="${c.y + 20 + 40 * i - 14}" style="text-anchor:end;font-size:10px">${esc(n)}</text>`);
+      c.pi.forEach((n, i) => h += `<text x="${bl + 6}" y="${c.y + 20 + 40 * i - 14}" style="text-anchor:start;font-size:10px">${esc(n)}</text>`);
+      c.po.forEach((n, i) => h += `<text x="${br - 6}" y="${c.y + 20 + 40 * i - 14}" style="text-anchor:end;font-size:10px">${esc(n)}</text>`);
     } else {
-      h += `<text x="${cx - 4}" y="${cy}">${c.type}</text>`;
-      if (['NOT', 'NAND', 'NOR', 'XNOR'].includes(c.type)) h += `<circle class="pin" style="stroke:var(--ink)" cx="${c.x + 84}" cy="${c.y + 30}" r="4"/>`;
+      if (!['AND', 'OR', 'NOT'].includes(c.type)) h += `<text x="${cx}" y="${cy}"${LBL[c.type] ? ' style="font-size:22px;font-weight:700"' : ''}>${LBL[c.type] || c.type}</text>`;
+      if (INV.includes(c.type)) h += `<circle cx="${br + 5}" cy="${c.y + 30}" r="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>`;
     }
     for (let i = 0; i < ni(c); i++) h += pinSvg(c, false, i, inVal(c, i));
     for (let i = 0; i < no(c); i++) h += pinSvg(c, true, i, outVal(c, i));
@@ -282,25 +409,64 @@ function draw() {
 const esc = s => String(s ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
 function pinSvg(c, out, i, val) {
   const p = pinPos(c, out, i), isHot = hot && hot.c === c.id && hot.p === i && hot.out === out;
-  const o = out ? -12 : 12, dy = isGate(c) || c.type === 'CHIP' ? -9 : 14;
-  const stroke = `var(--v${vc(val)})`.replace('vx', 'vx');
-  return `<circle class="pin${isHot ? ' hot' : ''}" cx="${p.x}" cy="${p.y}" r="${isHot ? 8 : 4}" style="stroke:${stroke}"/><text class="pv t${vc(val)}" x="${p.x + (c.type === 'INPUT' || c.type === 'CLOCK' ? 0 : o)}" y="${p.y + dy}">${vt(val)}</text>`;
+  return `<circle class="pin${isHot ? ' hot' : ''}" cx="${p.x}" cy="${p.y}" r="${isHot ? 8 : 4}" style="stroke:${pinKind(c, out, i).k === 'i' ? 'var(--wint)' : `var(--v${vc(val)})`}"/>`;
 }
 /* ================= 狀態面板、屬性列、提示 ================= */
 function panel() {
-  const ins = S.comps.filter(c => c.type === 'INPUT' || c.type === 'CLOCK'), outs = S.comps.filter(c => c.type === 'OUTPUT');
+  const ins = S.comps.filter(c => c.type === 'INPUT' || c.type === 'CLOCK'), outs = S.comps.filter(c => c.type === 'OUTPUT' || c.type === 'LED');
   let msg = sim.err ? ['err', sim.err] : sim.osc.size ? ['err', '電路振盪，無法穩定；相關輸出視為未定義'] : sim.loop ? ['', '以時序電路模擬'] : ['', '組合電路'];
   if (sim.unconn && !sim.err) msg[1] += `（${sim.unconn} 個輸入接腳未連接）`;
   $('#stat').innerHTML = `<div class="msg ${msg[0]}">${esc(msg[1])}</div><h4>輸入</h4>` +
-    (ins.map(c => `<div class="row"><span class="val v${vc(c.val)}">${c.val}</span><button data-tg="${c.id}">${esc(c.name)}</button></div>`).join('') || '<small>尚無輸入</small>') +
-    `<h4>輸出</h4>` + (outs.map(c => { const v = inVal(c, 0); return `<div class="row"><span class="val v${vc(v)}">${vt(v)}</span>${esc(c.name)}</div>`; }).join('') || '<small>尚無輸出</small>') +
-    `<h4>導線顏色</h4><div class="row"><span class="val v1">1</span>邏輯 1（綠、實線）</div><div class="row"><span class="val v0">0</span>邏輯 0（藍）</div><div class="row"><span class="val vx">?</span>未定義／錯誤（紅、虛線）</div>`;
+    (ins.map(c => c.int ? `<div class="row"><input class="ni" type="number" data-iv="${c.id}" min="0" max="${(1 << c.w) - 1}" value="${c.val}"> ${esc(c.name)} [${c.w}]</div>` : `<div class="row"><span class="val v${vc(c.val)}">${c.val}</span><button data-tg="${c.id}">${esc(c.name)}</button></div>`).join('') || '<small>尚無輸入</small>') +
+    `<h4>輸出</h4>` + (outs.map(c => { const v = inVal(c, 0); return `<div class="row"><span class="val ${c.int ? '' : 'v' + vc(v)}">${vt(v)}</span>${esc(c.name)}${c.int ? ' [' + c.w + ']' : ''}</div>`; }).join('') || '<small>尚無輸出</small>') +
+    `<h4>導線顏色</h4><div class="row"><span class="val v1">1</span>邏輯 1（綠、實線）</div><div class="row"><span class="val v0">0</span>邏輯 0（藍）</div><div class="row"><span class="val vx">?</span>未定義／錯誤（紅、虛線）</div><div class="row"><span class="val" style="border-color:var(--wint)">N</span>整數訊號（黑色粗線，只在輸入／輸出顯示數值）</div>`;
+}
+function sanitize() {  // 寬度／型態改變後，移除不再相容的導線
+  const n0 = S.wires.length;
+  S.wires = S.wires.filter(w => { const a = byId(w.from.c), b = byId(w.to.c); return a && b && w.from.p < no(a) && w.to.p < ni(b) && compat(pinKind(a, true, w.from.p), pinKind(b, false, w.to.p)); });
+  if (S.wires.length < n0) toast(`已移除 ${n0 - S.wires.length} 條不相容的導線`);
+}
+function compProps(c) {
+  const p = $('#props'); p.hidden = false;
+  const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, t]) => `<option value="${v}"${v == cur ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+  const wd = ` 寬度 <input id="pw" type="number" min="1" max="16" value="${c.w}">`;
+  const kind = ` 型態 ` + sel('pt', [['b', '位元'], ['i', '整數']], c.int ? 'i' : 'b');
+  if (c.type === 'INPUT' || c.type === 'OUTPUT') p.innerHTML = `名稱 <input id="pn" maxlength="8" value="${esc(c.name)}">` + kind + (c.int ? wd : '');
+  else if (ARITH.includes(c.type)) p.innerHTML = `${LBL[c.type]} 整數` + wd;
+  else if (c.type === 'MUX') p.innerHTML = '輸入數 ' + sel('pn2', [[2, '2'], [4, '4'], [8, '8']], c.n) + ' 資料' + kind + (c.int ? wd : '');
+  else p.innerHTML = '位元' + wd;
+  const on = (id, fn) => { const e = $(id); if (e) e.onchange = fn; };
+  const fin = () => { if (c.type === 'INPUT') c.val = c.int ? Math.min(c.val, (1 << c.w) - 1) : (c.val ? 1 : 0); sanitize(); update(); };
+  on('#pn', e => { snap(); c.name = e.target.value.slice(0, 8) || c.name; update(); });
+  on('#pt', e => { snap(); c.int = e.target.value === 'i'; c.w = c.w || 4; fin(); });
+  on('#pw', e => { snap(); c.w = Math.min(16, Math.max(1, Math.floor(+e.target.value) || 1)); fin(); });
+  on('#pn2', e => { snap(); c.n = +e.target.value; S.wires = S.wires.filter(w => w.from.c !== c.id && w.to.c !== c.id); toast('輸入數改變，已移除這個 MUX 的所有導線'); update(); });
+}
+function wireProps(w) {
+  const p = $('#props'); p.hidden = false;
+  const a = byId(w.from.c), isInt = a && pinKind(a, true, w.from.p).k === 'i';
+  p.innerHTML = `導線　<button id="wm">模式：${w.manual ? '手動' : '自動'}</button>` +
+    (isInt ? ` 顏色 <input id="wcolor" type="color" value="${w.color || '#000000'}" title="自訂整數訊號線顏色"> <button id="wreset">恢復預設</button>` : '') +
+    (w.manual ? ` <button id="wa">＋折點</button> <button id="wc">清除折點</button> <small>拖曳圓點移動；雙擊線段新增、雙擊圓點刪除</small>` : ` <small>雙擊導線即可轉為手動並新增折點</small>`);
+  $('#wm').onclick = () => { snap(); toggleManual(w); update(); };
+  if (isInt) {
+    $('#wcolor').onchange = e => { snap(); w.color = e.target.value; update(); };
+    $('#wreset').onclick = () => { snap(); delete w.color; update(); };
+  }
+  if (w.manual) { $('#wa').onclick = () => { snap(); addMidPt(w); update(); }; $('#wc').onclick = () => { snap(); w.pts = []; update(); }; }
 }
 function props() {
+  const sw0 = selW != null && S.wires.find(w => w.id === selW);
+  if (sw0) return wireProps(sw0);
   const p = $('#props'), c = sel.size === 1 ? byId([...sel][0]) : null;
-  if (!c || !(IO.includes(c.type) || c.type === 'CHIP')) { p.hidden = true; return; }
+  if (c && ['INPUT', 'OUTPUT', ...ARITH, 'MUX', 'MERGE', 'SPLIT'].includes(c.type)) return compProps(c);
+  if (!c || !(IO.includes(c.type) || c.type === 'LED' || FFS[c.type] || c.type === 'CHIP')) { p.hidden = true; return; }
   p.hidden = false;
   if (c.type === 'CHIP') { p.innerHTML = `${esc(c.name)} <button id="unp">展開封裝</button>`; $('#unp').onclick = () => unpack(c.id); return; }
+  if (FFS[c.type]) {
+    p.innerHTML = `${FFS[c.type].n}　初始 Q <select id="pq"><option>0</option><option>1</option></select>`; $('#pq').value = c.init ? 1 : 0;
+    $('#pq').onchange = e => { snap(); c.init = +e.target.value; delete S.st[c.id]; delete S.st[c.id + '#']; update(); }; return;
+  }
   p.innerHTML = `名稱 <input id="pn" maxlength="8" value="${esc(c.name)}">` + (c.type === 'CLOCK' ? ` 頻率 <input id="ph" type="number" min="0.1" max="20" step="0.1" value="${c.hz}"> Hz <small id="pi">${Math.round(500 / c.hz)} ms</small>` : '');
   $('#pn').onchange = e => { snap(); c.name = e.target.value.slice(0, 8) || c.name; update(); };
   if (c.type === 'CLOCK') $('#ph').onchange = e => { snap(); c.hz = Math.min(20, Math.max(.1, +e.target.value || 1)); update(); };
@@ -318,12 +484,15 @@ function update() {
 }
 /* ================= editor：新增、命中測試、指標事件 ================= */
 function addComp(type, d) {
+  const intIO = type === 'IINPUT' || type === 'IOUTPUT'; if (intIO) type = type.slice(1);
   snap();
-  const r = svg.getBoundingClientRect(), c = { id: S.nid++, type, rot: 0 };
-  const sz = d ? { w: 100, h: 40 * Math.max(S.defs[d].pi.length, S.defs[d].po.length, 1) } : size({ type });
+  const r = svg.getBoundingClientRect(), c = { id: S.nid++, type, rot: 0, ...(ARITH.includes(type) || type === 'MERGE' || type === 'SPLIT' ? { w: 4 } : type === 'MUX' ? { n: 2, int: false, w: 4 } : {}) };
+  if (intIO) { c.int = true; c.w = 4; }
+  const sz = d ? { w: 100, h: 40 * Math.max(S.defs[d].pi.length, S.defs[d].po.length, 1) } : size(c);
   c.x = snapG((r.width / 2 - view.x) / view.k - sz.w / 2 + (S.comps.length % 5) * 20); c.y = snapG((r.height / 2 - view.y) / view.k - sz.h / 2 + (S.comps.length % 5) * 20);
   if (type === 'CHIP') { const df = S.defs[d]; Object.assign(c, { d, name: df.name, pi: df.pi.slice(), po: df.po.slice() }); }
-  if (IO.includes(type)) { const n = S.cnt[type] = (S.cnt[type] || 0) + 1; c.name = ({ INPUT: 'IN', OUTPUT: 'OUT', CLOCK: 'CLK' })[type] + n; }
+  if (IO.includes(type) || type === 'LED') { const n = S.cnt[type] = (S.cnt[type] || 0) + 1; c.name = ({ INPUT: 'IN', OUTPUT: 'OUT', CLOCK: 'CLK', LED: 'LED' })[type] + n; }
+  if (FFS[type]) c.init = 0;
   if (type === 'INPUT' || type === 'CLOCK') c.val = 0;
   if (type === 'CLOCK') c.hz = 1;
   S.comps.push(c); sel = new Set([c.id]); selW = null; update();
@@ -355,9 +524,11 @@ function connect(a, b) {
   if (a.c === b.c) return toast('不能連到自己的接腳');
   const f = a.out ? a : b, t = a.out ? b : a;
   if (S.wires.some(w => w.to.c === t.c && w.to.p === t.p)) return toast('這個輸入接腳已經有來源');
+  const fk = pinKind(byId(f.c), true, f.p), tk = pinKind(byId(t.c), false, t.p);
+  if (!compat(fk, tk)) return toast(incompatMsg(fk, tk));
   snap(); S.wires.push({ id: S.nid++, from: { c: f.c, p: f.p }, to: { c: t.c, p: t.p } }); update();
 }
-const pointers = new Map(); let drag = null, wiring = null, pinch = null;
+const pointers = new Map(); let drag = null, wiring = null, pinch = null, lastTap = null;
 svg.addEventListener('pointerdown', e => {
   svg.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: view.k }; drag = wiring = null; return; }
@@ -366,12 +537,20 @@ svg.addEventListener('pointerdown', e => {
     if (h.pin) { const a = pending; pending = null; hot = null; connect(a, h.pin); return; }
     pending = null; hot = null;
   }
+  // 手動導線：折點拖曳、雙擊新增／刪除
+  const sw = selW != null ? S.wires.find(x => x.id === selW) : null, now = performance.now();
+  const dbl = lastTap && now - lastTap.t < 350 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 8 / view.k; lastTap = { t: now, x: p.x, y: p.y };
+  if (sw && !h.pin) {
+    const i = sw.manual ? (sw.pts || []).findIndex(q => Math.hypot(q.x - p.x, q.y - p.y) < 9 / view.k) : -1;
+    if (i >= 0) { if (dbl) { snap(); sw.pts.splice(i, 1); lastTap = null; update(); } else drag = { t: 'wp', w: sw, i, moved: false }; return; }
+    if (h.w === sw.id && dbl) { snap(); insertPt(sw, p); lastTap = null; update(); return; }
+  }
   if (h.pin) { wiring = { a: h.pin, moved: false }; return; }
   if (h.c) {
     const c = byId(h.c);
     if (mode === 'wire') { drag = { t: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false, click: c }; return; }
     if (!sel.has(c.id)) sel = new Set([c.id]); selW = null;
-    drag = { t: 'move', s: p, o: new Map([...sel].map(i => [i, { x: byId(i).x, y: byId(i).y }])), moved: false, click: c }; update(); return;
+    drag = { t: 'move', s: p, o: new Map([...sel].map(i => [i, { x: byId(i).x, y: byId(i).y }])), moved: false, click: c, wo: new Map(S.wires.filter(w => w.manual && w.pts && sel.has(w.from.c) && sel.has(w.to.c)).map(w => [w.id, w.pts.map(q => ({ ...q }))])) }; update(); return;
   }
   if (h.w) { selW = h.w; sel.clear(); update(); return; }
   if (mode === 'box' || e.shiftKey) { drag = { t: 'box' }; band = { a: p, b: p }; return; }
@@ -391,7 +570,10 @@ svg.addEventListener('pointermove', e => {
   if (drag.t === 'move') {
     const dx = snapG(p.x - drag.s.x), dy = snapG(p.y - drag.s.y);
     if (!drag.moved && (dx || dy)) { drag.moved = true; snap(); }
-    if (drag.moved) drag.o.forEach((o, id) => { const c = byId(id); c.x = o.x + dx; c.y = o.y + dy; });
+    if (drag.moved) { drag.o.forEach((o, id) => { const c = byId(id); c.x = o.x + dx; c.y = o.y + dy; }); drag.wo.forEach((o, id) => { const w = S.wires.find(x => x.id === id); if (w) w.pts = o.map(q => ({ x: q.x + dx, y: q.y + dy })); }); }
+  } else if (drag.t === 'wp') {
+    if (!drag.moved) { drag.moved = true; snap(); }
+    drag.w.pts[drag.i] = { x: snapG(p.x), y: snapG(p.y) };
   } else if (drag.t === 'pan') {
     const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
     if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
@@ -410,9 +592,9 @@ function endPointer(e) {
   if (!drag) return;
   const d = drag; drag = null;
   if (d.t === 'move' && !d.moved) {
-    if (d.click.type === 'INPUT' || d.click.type === 'CLOCK') { snap(); d.click.val ^= 1; update(); }
+    if (d.click.type === 'INPUT' || d.click.type === 'CLOCK') { toggleIn(d.click); update(); }
   } else if (d.t === 'pan' && !d.moved) {
-    if (d.click && (d.click.type === 'INPUT' || d.click.type === 'CLOCK')) { snap(); d.click.val ^= 1; }
+    if (d.click && (d.click.type === 'INPUT' || d.click.type === 'CLOCK')) toggleIn(d.click);
     else { sel.clear(); selW = null; }
   } else if (d.t === 'box') {
     const r = { x1: Math.min(band.a.x, band.b.x), x2: Math.max(band.a.x, band.b.x), y1: Math.min(band.a.y, band.b.y), y2: Math.max(band.a.y, band.b.y) };
@@ -433,6 +615,33 @@ function fit() {
   const k = Math.min(1.5, Math.max(.2, Math.min((r.width - 80) / (x2 - x1), (r.height - 80) / (y2 - y1))));
   view = { k, x: (r.width - (x2 - x1) * k) / 2 - x1 * k, y: (r.height - (y2 - y1) * k) / 2 - y1 * k }; redraw();
 }
+function toggleManual(w) {
+  if (w.manual) { w.manual = false; delete w.pts; return; }
+  const ps = wirePts(w); w.manual = true; w.pts = ps.slice(1, -1).map(q => ({ x: q.x, y: q.y }));  // 以目前自動路徑的轉角當起始折點
+}
+function insertPt(w, p) {
+  const ps = wirePts(w); let bi = 0, bd = 1e9;
+  for (let i = 0; i < ps.length - 1; i++) { const d = dSeg(p, ps[i], ps[i + 1]); if (d < bd) { bd = d; bi = i; } }
+  if (!w.manual) { w.manual = true; w.pts = ps.slice(1, -1).map(q => ({ x: q.x, y: q.y })); }
+  w.pts.splice(bi, 0, { x: snapG(p.x), y: snapG(p.y) });
+}
+function addMidPt(w) {
+  const ps = wirePts(w); let bi = 0, bl = -1;
+  for (let i = 0; i < ps.length - 1; i++) { const l = Math.hypot(ps[i + 1].x - ps[i].x, ps[i + 1].y - ps[i].y); if (l > bl) { bl = l; bi = i; } }
+  w.pts.splice(bi, 0, { x: snapG((ps[bi].x + ps[bi + 1].x) / 2), y: snapG((ps[bi].y + ps[bi + 1].y) / 2) });
+}
+function toggleIn(c) {  // 位元輸入翻轉；整數輸入以對話框輸入數值
+  if (!c.int) { snap(); c.val ^= 1; return; }
+  const max = (1 << c.w) - 1, s = prompt(`輸入 ${c.name} 的值（0–${max}）`, c.val); if (s === null) return;
+  const v = Math.floor(+s); if (!(v >= 0 && v <= max)) return toast(`請輸入 0–${max} 的整數`);
+  snap(); c.val = v;
+}
+document.addEventListener('change', e => {  // 右側面板的整數輸入
+  const t = e.target; if (!t.dataset?.iv) return;
+  const c = byId(+t.dataset.iv), max = (1 << c.w) - 1, v = Math.floor(+t.value);
+  if (!(v >= 0 && v <= max)) { toast(`請輸入 0–${max} 的整數`); return update(); }
+  snap(); c.val = v; update();
+});
 function delSel() {
   if (selW != null) { snap(); S.wires = S.wires.filter(w => w.id !== selW); selW = null; return update(); }
   if (!sel.size) return; snap();
@@ -455,6 +664,7 @@ function pack() {
   const cs = S.comps.filter(c => sel.has(c.id));
   if (!cs.length) return toast('請先用「框選」選取要封裝的電路');
   if (cs.some(c => c.type === 'CLOCK')) return toast('封裝內不能含 CLOCK，請改由外部接進 INPUT');
+  if (cs.some(c => c.int && (c.type === 'INPUT' || c.type === 'OUTPUT'))) return toast('封裝暫不支援整數的 INPUT／OUTPUT（內部可以使用整數運算）');
   const ins = cs.filter(c => c.type === 'INPUT').sort(sortPos), outs = cs.filter(c => c.type === 'OUTPUT').sort(sortPos);
   if (!ins.length || !outs.length) return toast('選取範圍必須至少含一個 INPUT 與一個 OUTPUT');
   const name = (prompt('元件名稱（最多 8 個字）', '') || '').trim().slice(0, 8); if (!name) return;
@@ -462,7 +672,7 @@ function pack() {
   const did = 'd' + S.dn++, ids = new Set(cs.map(c => c.id)), cid = S.nid++;
   const mx = Math.min(...cs.map(c => c.x)), my = Math.min(...cs.map(c => c.y));
   S.defs[did] = { name, comps: JSON.parse(JSON.stringify(cs)), wires: S.wires.filter(w => ids.has(w.from.c) && ids.has(w.to.c)).map(w => JSON.parse(JSON.stringify(w))), ins: ins.map(c => c.id), outs: outs.map(c => c.id), pi: ins.map(c => c.name), po: outs.map(c => c.name) };
-  for (const c of cs) for (const k of Object.keys(S.st)) if (k === '' + c.id || k.startsWith(c.id + '/')) { S.st[cid + '/' + k] = S.st[k]; delete S.st[k]; }
+  for (const c of cs) for (const k of Object.keys(S.st)) if (k.startsWith('' + c.id) && !/\d/.test(k[('' + c.id).length] || '')) { S.st[cid + '/' + k] = S.st[k]; delete S.st[k]; }
   S.comps = S.comps.filter(c => !ids.has(c.id)); S.wires = S.wires.filter(w => !ids.has(w.from.c) && !ids.has(w.to.c));
   const df = S.defs[did];
   S.comps.push({ id: cid, type: 'CHIP', x: mx, y: my, rot: 0, d: did, name, pi: df.pi.slice(), po: df.po.slice() });
@@ -472,7 +682,7 @@ function unpack(id) {
   const c = byId(id), df = c && S.defs[c.d]; if (!df) return; snap();
   const mx = Math.min(...df.comps.map(k => k.x)), my = Math.min(...df.comps.map(k => k.y)), map = {};
   const nc = JSON.parse(JSON.stringify(df.comps)).map(k => { map[k.id] = S.nid++; return { ...k, id: map[k.id], x: k.x - mx + c.x, y: k.y - my + c.y }; });
-  const nw = JSON.parse(JSON.stringify(df.wires)).map(w => ({ id: S.nid++, from: { c: map[w.from.c], p: w.from.p }, to: { c: map[w.to.c], p: w.to.p } }));
+  const nw = JSON.parse(JSON.stringify(df.wires)).map(w => ({ id: S.nid++, from: { c: map[w.from.c], p: w.from.p }, to: { c: map[w.to.c], p: w.to.p }, ...(w.manual && w.pts ? { manual: true, pts: w.pts.map(q => ({ x: q.x - mx + c.x, y: q.y - my + c.y })) } : {}) }));
   for (const k of Object.keys(S.st)) if (k.startsWith(id + '/')) { S.st[k.slice(('' + id).length + 1).replace(/^(\d+)/, m => map[m] ?? m)] = S.st[k]; delete S.st[k]; }
   const ext = S.wires.filter(w => w.to.c === id), extO = S.wires.filter(w => w.from.c === id), drop = new Set(), add = [];
   df.ins.forEach((iid, i) => { const e = ext.find(w => w.to.p === i); if (!e) return; drop.add(map[iid]);
@@ -490,7 +700,7 @@ function libDlg() {
   const es = Object.entries(S.defs);
   dlg.innerHTML = `<h3>元件庫</h3>` + (es.map(([id, d]) => `<div class="row"><b style="flex:1">${esc(d.name)}</b><button data-r="${id}">重新命名</button><button data-x="${id}">匯出</button><button data-d="${id}" ${usedDef(id) ? 'disabled title="使用中"' : ''}>刪除</button></div>`).join('') || '<p>尚無自訂元件。框選電路後按「封裝」建立。</p>') +
     `<div class="acts"><button data-x="*">匯出全部</button><button data-close>關閉</button></div>`;
-  dlg.showModal();
+  if (!dlg.open) dlg.showModal();
 }
 dlg.addEventListener('click', e => {
   const t = e.target; if (!(t instanceof HTMLElement)) return;
@@ -513,17 +723,22 @@ function download(name, text) {
 }
 function projectDlg() {
   dlg.innerHTML = `<h3>專案匯出／匯入</h3><p>下載檔案，或複製下方文字；也可貼上 JSON 後匯入。</p><textarea id="ta" aria-label="專案 JSON">${esc(JSON.stringify(projFile()))}</textarea><input id="file" type="file" accept=".json,application/json" multiple hidden><div class="acts"><button data-dl="1">下載 logic-project.json</button><button data-pick="1">選擇檔案匯入</button><button data-imp="1">匯入文字框內容</button><button data-close>關閉</button></div>`;
-  dlg.showModal(); $('#file').onchange = async e => { for (const f of e.target.files) { if (f.size > 5 * 1048576) { toast('檔案超過 5 MB：' + f.name); continue; } await importText(await f.text()); } };
+  if (!dlg.open) dlg.showModal(); $('#file').onchange = async e => { for (const f of e.target.files) { if (f.size > 5 * 1048576) { toast('檔案超過 5 MB：' + f.name); continue; } await importText(await f.text()); } };
 }
 function cleanSet(comps, wires, defs) {
   const ids = new Set(), by = {};
   if (!Array.isArray(comps) || !Array.isArray(wires)) throw Error('缺少元件或導線陣列');
   const out = comps.map(c => {
-    if (!c || ![...GATES, ...IO, 'CHIP'].includes(c.type)) throw Error('未知的元件類型：' + c?.type);
+    if (!c || !ALLT.includes(c?.type)) throw Error('未知的元件類型：' + c?.type);
     if (!Number.isInteger(c.id) || ids.has(c.id) || !Number.isFinite(c.x) || !Number.isFinite(c.y)) throw Error('元件識別碼重複或座標不合法');
     ids.add(c.id); const n = { id: c.id, type: c.type, x: snapG(c.x), y: snapG(c.y), rot: 0 };
-    if (c.type === 'INPUT' || c.type === 'CLOCK') n.val = c.val ? 1 : 0;
-    if (IO.includes(c.type)) n.name = String(c.name ?? '').slice(0, 8);
+    const cw = v => Math.min(16, Math.max(1, Math.floor(+v) || 1));
+    if (c.type === 'INPUT' || c.type === 'OUTPUT') { n.int = !!c.int; if (n.int) n.w = cw(c.w); }
+    if (c.type === 'INPUT' || c.type === 'CLOCK') n.val = n.int ? Math.max(0, Math.min((1 << n.w) - 1, Math.floor(+c.val) || 0)) : (c.val ? 1 : 0);
+    if (ARITH.includes(c.type) || c.type === 'MERGE' || c.type === 'SPLIT') n.w = cw(c.w);
+    if (c.type === 'MUX') { n.n = [2, 4, 8].includes(c.n) ? c.n : 2; n.int = !!c.int; n.w = cw(c.w); }
+    if (IO.includes(c.type) || c.type === 'LED') n.name = String(c.name ?? '').slice(0, 8);
+    if (FFS[c.type]) n.init = c.init ? 1 : 0;
     if (c.type === 'CLOCK') n.hz = Math.min(20, Math.max(.1, +c.hz || 1));
     if (c.type === 'CHIP') { const df = defs[c.d]; if (!df) throw Error('找不到自訂元件定義：' + c.d); Object.assign(n, { d: c.d, name: String(c.name ?? df.name).slice(0, 8), pi: df.pi.slice(), po: df.po.slice() }); }
     return by[n.id] = n;
@@ -531,8 +746,11 @@ function cleanSet(comps, wires, defs) {
   for (const w of wires) {
     const a = by[w?.from?.c], b = by[w?.to?.c]; if (!a || !b) throw Error('導線端點不存在');
     if (!(w.from.p >= 0 && w.from.p < no(a)) || !(w.to.p >= 0 && w.to.p < ni(b))) throw Error('接腳編號超出範圍');
+    if (!compat(pinKind(a, true, w.from.p), pinKind(b, false, w.to.p))) throw Error('導線的訊號型態或寬度不相容');
     const k = b.id + ':' + w.to.p; if (used.has(k)) continue; used.add(k);
-    ws.push({ id: Number.isInteger(w.id) ? w.id : 1e6 + ws.length, from: { c: a.id, p: w.from.p }, to: { c: b.id, p: w.to.p } });
+    const o = { id: Number.isInteger(w.id) ? w.id : 1e6 + ws.length, from: { c: a.id, p: w.from.p }, to: { c: b.id, p: w.to.p } };
+    if (w.manual && Array.isArray(w.pts) && w.pts.length <= 100 && w.pts.every(q => q && Number.isFinite(q.x) && Number.isFinite(q.y))) { o.manual = true; o.pts = w.pts.map(q => ({ x: snapG(q.x), y: snapG(q.y) })); }
+    ws.push(o);
   }
   return { comps: out, wires: ws };
 }
@@ -577,6 +795,17 @@ const EXAMPLES = [
   { id: 'dl', name: 'D 栓鎖（含 CLOCK）', desc: '時脈為 1 時 Q 跟隨 D，為 0 時保持。', tip: '按「執行」讓 CLK 自動翻轉，再切換 D；CLK=0 期間 Q 不會改變。',
     c: [['d', 'INPUT', 40, 60, { name: 'D', val: 0 }], ['e', 'CLOCK', 40, 220, { name: 'CLK', val: 1, hz: 0.5 }], ['nt', 'NOT', 140, 110], ['n1', 'NAND', 260, 40], ['n2', 'NAND', 260, 200], ['nq', 'NAND', 420, 60], ['nb', 'NAND', 420, 180], ['q', 'OUTPUT', 600, 80, { name: 'Q' }], ['qb', 'OUTPUT', 600, 200, { name: 'QB' }]],
     w: [['d', 0, 'n1', 0], ['e', 0, 'n1', 1], ['d', 0, 'nt', 0], ['nt', 0, 'n2', 0], ['e', 0, 'n2', 1], ['n1', 0, 'nq', 0], ['nb', 0, 'nq', 1], ['n2', 0, 'nb', 0], ['nq', 0, 'nb', 1], ['nq', 0, 'q', 0], ['nb', 0, 'qb', 0]] },
+  { id: 'cnt', name: '2 位元計數器', desc: '兩個 T 正反器串接（漣波計數）加 LED，每個時脈上升緣加 1。', tip: '按「執行」或「單步」，Q1 Q0 會依 00→01→10→11 循環。',
+    c: [['en', 'INPUT', 40, 60, { name: 'EN', val: 1 }], ['ck', 'CLOCK', 40, 180, { name: 'CLK', val: 0, hz: 1 }], ['f1', 'TFF', 220, 60, { init: 0 }], ['f2', 'TFF', 400, 60, { init: 0 }], ['l0', 'LED', 340, 210, { name: 'Q0' }], ['l1', 'LED', 580, 80, { name: 'Q1' }]],
+    w: [['en', 0, 'f1', 0], ['en', 0, 'f2', 0], ['ck', 0, 'f1', 1], ['f1', 1, 'f2', 1], ['f1', 0, 'l0', 0], ['f2', 0, 'l1', 0]] },
+  { id: 'arith', name: '4 位元整數運算', desc: '整數輸入 A、B 接到加、減、比較元件；加減法超出範圍會環繞。', tip: '點 A 或 B 輸入數值（0–15）；試試 A=15、B=1：加法環繞為 0。',
+    c: [['a', 'INPUT', 40, 40, { name: 'A', int: true, w: 4, val: 5 }], ['b', 'INPUT', 40, 200, { name: 'B', int: true, w: 4, val: 3 }], ['ad', 'ADD', 220, 20, { w: 4 }], ['sb', 'SUB', 220, 120, { w: 4 }], ['gt', 'GT', 220, 220, { w: 4 }], ['eq', 'EQ', 220, 320, { w: 4 }],
+      ['s', 'OUTPUT', 400, 40, { name: 'SUM', int: true, w: 4 }], ['d', 'OUTPUT', 400, 140, { name: 'DIFF', int: true, w: 4 }], ['lg', 'LED', 400, 240, { name: 'A>B' }], ['le', 'LED', 400, 340, { name: 'A=B' }]],
+    w: [['a', 0, 'ad', 0], ['b', 0, 'ad', 1], ['a', 0, 'sb', 0], ['b', 0, 'sb', 1], ['a', 0, 'gt', 0], ['b', 0, 'gt', 1], ['a', 0, 'eq', 0], ['b', 0, 'eq', 1], ['ad', 0, 's', 0], ['sb', 0, 'd', 0], ['gt', 0, 'lg', 0], ['eq', 0, 'le', 0]] },
+  { id: 'mux', name: '4 對 1 多工器', desc: '整數 SEL 選擇 D0–D3 之一輸出；右側再把 4 個位元合併成整數。', tip: '改變 SEL（0–3）觀察 Y；下方 D0–D3 合併後的整數顯示在 N。',
+    c: [['d0', 'INPUT', 40, 40, { name: 'D0', val: 0 }], ['d1', 'INPUT', 40, 110, { name: 'D1', val: 1 }], ['d2', 'INPUT', 40, 180, { name: 'D2', val: 0 }], ['d3', 'INPUT', 40, 250, { name: 'D3', val: 1 }], ['sl', 'INPUT', 40, 330, { name: 'SEL', int: true, w: 2, val: 1 }],
+      ['m', 'MUX', 220, 60, { n: 4, int: false, w: 4 }], ['y', 'OUTPUT', 400, 110, { name: 'Y' }], ['mg', 'MERGE', 220, 260, { w: 4 }], ['n', 'OUTPUT', 400, 330, { name: 'N', int: true, w: 4 }]],
+    w: [['d0', 0, 'm', 0], ['d1', 0, 'm', 1], ['d2', 0, 'm', 2], ['d3', 0, 'm', 3], ['sl', 0, 'm', 4], ['m', 0, 'y', 0], ['d0', 0, 'mg', 0], ['d1', 0, 'mg', 1], ['d2', 0, 'mg', 2], ['d3', 0, 'mg', 3], ['mg', 0, 'n', 0]] },
 ];
 function loadExample(id) {
   const ex = EXAMPLES.find(e => e.id === id); if (!ex) return;
@@ -612,12 +841,36 @@ $('#homeFile').addEventListener('change', async e => {
   for (const f of e.target.files) { if (f.size > 5 * 1048576) { toast('檔案超過 5 MB：' + f.name); continue; } await importText(await f.text()); }
   e.target.value = '';
 });
+/* ================= appearance：外觀設定（不寫入專案檔，重新整理後回到預設） ================= */
+const AP = { bg: '--canvas', grid: '--grid', c1: '--v1', c0: '--v0', cx: '--vx' };
+let apr = { hideGrid: false, c: {} };
+function applyAp() {
+  const r = document.documentElement.style;
+  for (const k in AP) apr.c[k] ? r.setProperty(AP[k], apr.c[k]) : r.removeProperty(AP[k]);
+  $('#gridRect').style.display = apr.hideGrid ? 'none' : '';
+  redraw();
+}
+function apDlg() {
+  const cs = getComputedStyle(document.documentElement);
+  const cur = k => { if (apr.c[k]) return apr.c[k]; const v = cs.getPropertyValue(AP[k]).trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : '#000000'; };
+  const rows = [['bg', '背景顏色'], ['grid', '格線顏色'], ['c1', '導線：邏輯 1'], ['c0', '導線：邏輯 0'], ['cx', '導線：未定義 ?']];
+  dlg.innerHTML = `<h3>外觀</h3><label class="row"><input type="checkbox" id="apHide" ${apr.hideGrid ? 'checked' : ''}> 隱藏背景格線</label>` +
+    rows.map(([k, n]) => `<label class="row"><input type="color" data-ap="${k}" value="${cur(k)}"> ${n}</label>`).join('') +
+    `<small>導線顏色同時用於接腳、LED、七段顯示器與右側面板，讓訊號顏色保持一致。</small><div class="acts"><button data-apreset="1">恢復預設</button><button data-close>關閉</button></div>`;
+  if (!dlg.open) dlg.showModal();
+}
+dlg.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset?.ap) { apr.c[t.dataset.ap] = t.value; applyAp(); panel(); }
+  else if (t.id === 'apHide') { apr.hideGrid = t.checked; applyAp(); }
+});
+dlg.addEventListener('click', e => { if (e.target.dataset?.apreset) { apr = { hideGrid: false, c: {} }; applyAp(); panel(); apDlg(); } });
 const acts = {
   sel: () => setMode('sel'), wire: () => setMode('wire'), box: () => setMode('box'), pack, project: projectDlg, lib: libDlg, del: delSel, undo, redo,
   zout: () => zoomAt(innerWidth / 2, innerHeight / 2, view.k / 1.2), zin: () => zoomAt(innerWidth / 2, innerHeight / 2, view.k * 1.2), zlbl: fit, step,
   run: () => { if (!running && !S.comps.some(c => c.type === 'CLOCK')) return toast('畫布上沒有 CLOCK'); running = !running; $('#runBtn').textContent = running ? '暫停' : '執行'; },
   reset: () => { snap(); S.st = {}; update(); },
-  home: () => showHome('main'), clear: () => { if (!S.comps.length || confirm('清空整個畫布？（可復原）')) { snap(); S = { ...fresh(), defs: S.defs, dn: S.dn }; sel.clear(); update(); } },
+  look: apDlg, home: () => showHome('main'), clear: () => { if (!S.comps.length || confirm('清空整個畫布？（可復原）')) { snap(); S = { ...fresh(), defs: S.defs, dn: S.dn }; sel.clear(); update(); } },
   status: () => $('#stat').classList.toggle('open'),
 };
 function setMode(m) { mode = m; pending = null; hot = null; ['sel', 'wire', 'box'].forEach(k => $(`[data-act=${k}]`).classList.toggle('on', k === m)); redraw(); }
